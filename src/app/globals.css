@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0F766E;
+  --color-primary-50: #ECFDF5;
+  --color-primary-100: #CCFBF1;
+  --color-primary-600: #115E59;
+  
+  --color-slate-50: #F8FAFC;
+  --color-slate-100: #F1F5F9;
+  --color-slate-200: #E2E8F0;
+  --color-slate-800: #1E293B;
+  --color-slate-900: #0F172A;
+
+  --color-emerald: #10B981;
+  --color-emerald-100: #D1FAE5;
+  --color-emerald-600: #059669;
+
+  --color-amber: #F59E0B;
+  --color-amber-100: #FEF3C7;
+  --color-amber-600: #D97706;
+
+  --color-crimson: #DC2626;
+  --color-crimson-100: #FEE2E2;
+  --color-crimson-600: #B91C1C;
+
+  --color-teal-600: #0D9488;
+  --color-blue-600: #2563EB;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0F172A;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.clinical-card {
+  @apply rounded-2xl border border-slate-100 bg-white shadow-sm;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-white font-semibold shadow-sm hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-slate-700 font-semibold shadow-sm hover:bg-slate-50 transition-colors;
+}
+
+.status-pill {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}

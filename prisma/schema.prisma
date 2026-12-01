@@ -1,0 +1,170 @@
+// prisma/schema.prisma
+// Source-of-truth data model for Aapki Lab (Pathology & Diagnostic Lab).
+// The runtime app uses an in-memory mock store mirroring this schema so every
+// screen works out of the box without provisioning Supabase/PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  OWNER
+  LAB_STAFF
+  COLLECTION_PARTNER
+}
+
+enum CollectionType {
+  HOME
+  LAB
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  PENDING
+}
+
+enum BookingStatus {
+  BOOKED
+  PARTNER_ASSIGNED
+  ON_THE_WAY
+  SAMPLE_COLLECTED
+  TESTING_IN_LAB
+  DOCTOR_VERIFIED
+  REPORT_READY
+  COMPLETED
+}
+
+enum TestType {
+  TEST
+  PACKAGE
+}
+
+enum Flag {
+  NORMAL
+  HIGH
+  LOW
+}
+
+model User {
+  id          String   @id @default(uuid())
+  name        String
+  phone       String   @unique
+  role        Role
+  rating      Float?
+  avatar_url  String?
+  created_at  DateTime @default(now())
+
+  family_members FamilyMember[]
+  bookings       Booking[]
+  verified_results TestResult[] @relation("VerifiedResults")
+}
+
+model FamilyMember {
+  id        String   @id @default(uuid())
+  user_id   String
+  user      User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  name      String
+  age       Int
+  gender    String
+  relation  String
+  created_at DateTime @default(now())
+}
+
+model Test {
+  id               String   @id @default(uuid())
+  name             String
+  category         String
+  type             TestType
+  price            Int      // in paise / smallest currency unit
+  turnaround_hours Int
+  fasting_required Boolean  @default(false)
+  fasting_hours    Int?
+  parameters_schema Json
+  popular          Boolean  @default(false)
+  created_at       DateTime @default(now())
+
+  booking_items   BookingItem[]
+  test_results    TestResult[]
+}
+
+model Booking {
+  id               String        @id @default(uuid())
+  booking_number   String        @unique
+  patient_id       String
+  patient          User          @relation(fields: [patient_id], references: [id])
+  family_member_id String?
+  family_member    FamilyMember? @relation(fields: [family_member_id], references: [id])
+  collection_type  CollectionType
+  home_visit_fee   Int           @default(0)
+  scheduled_date   DateTime
+  time_slot        String
+  status           BookingStatus @default(BOOKED)
+  prescription_url String?
+  total_amount     Int
+  paid_amount      Int           @default(0)
+  payment_mode     PaymentMode   @default(PENDING)
+  partner_id       String?
+  partner          User?         @relation(fields: [partner_id], references: [id])
+  collection_otp   String
+  created_at       DateTime      @default(now())
+
+  items         BookingItem[]
+  timeline      SampleTimelineLog[]
+  results       TestResult[]
+  whatsapp_logs WhatsAppLog[]
+}
+
+model BookingItem {
+  id        String @id @default(uuid())
+  booking_id String
+  booking   Booking @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  test_id   String
+  test      Test @relation(fields: [test_id], references: [id])
+  price     Int
+}
+
+model SampleTimelineLog {
+  id         String        @id @default(uuid())
+  booking_id String
+  booking    Booking       @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  step       BookingStatus
+  timestamp  DateTime      @default(now())
+  whatsapp_sent Boolean   @default(false)
+}
+
+model TestResult {
+  id          String @id @default(uuid())
+  booking_id  String
+  booking     Booking @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  test_id     String
+  test        Test   @relation(fields: [test_id], references: [id])
+  parameter_name String
+  value       String
+  unit        String
+  min_range   Float
+  max_range   Float
+  flag        Flag
+  verified_by String?
+  verifier    User?   @relation("VerifiedResults", fields: [verified_by], references: [id])
+  verified_at DateTime?
+}
+
+model WhatsAppLog {
+  id        String @id @default(uuid())
+  booking_id String
+  booking   Booking @relation(fields: [booking_id], references: [id], onDelete: Cascade)
+  message   String
+  sent_at   DateTime @default(now())
+  to_phone  String
+}
+
+@@index([booking_id], map: "idx_booking_timeline")
+@@index([status], map: "idx_booking_status")
+@@index([phone], map: "idx_user_phone")
